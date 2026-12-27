@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NOVA Calculator Preview</title>
+<link rel="manifest" href="manifest.json">
+<meta name="claude:search" content="An interactive web preview of the NOVA Calculator phone app. Tap the keys to calculate, switch to scientific mode, convert currency with a rate you enter, and reuse history. Dark navy look with cyan, violet and amber accents.">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@800;900&display=swap" rel="stylesheet">
+<style>
+@property --b1{syntax:"<color>";inherits:true;initial-value:#111}
+@property --b2{syntax:"<color>";inherits:true;initial-value:#303030}
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;font-family:Roboto,system-ui,sans-serif;font-weight:900;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{--b1:#111;--b2:#303030;--surf:#262626;--key:#2b2b2b;--ink:#fff;--acc:#ff3b30;--at:#ff6b61;--op:transparent;background:linear-gradient(var(--b1),var(--b2));color:var(--ink);overflow-x:hidden;transition:--b1 .6s,--b2 .6s,color .6s}
+body.mint{--b1:#eafff6;--b2:#a8e6cf;--surf:#cdf1e2;--key:#fff;--ink:#064e3b;--acc:#0f8a62;--at:#0b6e4f;--op:#0f8a62}
+main{height:100%;max-width:430px;margin:auto;padding:0 14px 8px;display:flex;flex-direction:column}
+header{display:flex;align-items:center;margin:8px 0}h1{flex:1;margin:0;font-size:22px}#theme{width:168px}
+button{border:0;background:none;color:inherit;cursor:pointer}
+.seg{position:relative;display:flex;flex:none;height:42px;border-radius:21px;background:var(--surf);transition:background .6s}
+.seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(100%/var(--n) - 8px);border-radius:20px;background:var(--acc);transform:translateX(calc(var(--s)*(100% + 8px)));transition:transform .45s cubic-bezier(.3,1.5,.5,1),background .6s}
+.seg button{flex:1;position:relative;font-size:14px}
+section{flex:1;min-height:0;display:none;flex-direction:column}section.on{display:flex;animation:in .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateX(60px) scale(.92)}}
+#screen{position:relative;flex:1;min-height:120px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;overflow:hidden}
+#screen.sweep:after{content:"";position:absolute;left:0;bottom:0;width:40%;height:3px;background:var(--acc);animation:s .52s ease-in-out both}
+@keyframes s{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+#prev{font-size:15px;opacity:.7}#expr{font-size:25px;min-height:30px;color:var(--at);white-space:nowrap}
+.num{height:76px;line-height:76px;white-space:nowrap}.num span{display:inline-block}.num .r{animation:r .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes r{from{opacity:0;transform:translateY(40%)}}
+#mode{width:240px;margin:8px auto}
+.row{display:flex;flex:1}#sci{flex:none;display:flex;flex-direction:column;height:0;overflow:hidden;opacity:0;transition:.35s}#sci.on{height:96px;opacity:1}
+#keys{position:relative;flex:1.8;min-height:300px}
+.k{position:relative;overflow:hidden;border-radius:50px;font-size:28px;touch-action:manipulation;transition:left .55s cubic-bezier(.3,1.4,.5,1),top .55s cubic-bezier(.3,1.4,.5,1),width .55s,height .55s,background .6s,color .6s,transform .3s cubic-bezier(.3,2,.5,1),border-radius .3s}
+.k:active{transform:scale(.92);border-radius:22px;transition-duration:.06s}
+.k u{position:absolute;width:30px;height:30px;margin:-15px;border-radius:50%;background:currentColor;pointer-events:none}
+#keys .k{position:absolute}#sci .k{flex:1;margin:3px;background:var(--surf);color:var(--at);font-size:17px}
+.D{background:var(--key)}.U{background:var(--surf);color:var(--at)}.O{background:var(--op);color:#fff}.E{background:var(--acc);color:#fff}
+#rail{position:absolute;border-radius:50px;background:var(--acc);transition:.6s}.mint #rail{opacity:0}
+input{width:100%;background:var(--surf);color:var(--ink);border:2px solid var(--acc);border-radius:18px;padding:12px 16px;font-size:24px}
+label{display:block;margin-top:12px;font-size:14px}
+#list{overflow:auto;margin-top:10px}#list button{display:block;width:100%;text-align:right;background:var(--surf);border-radius:18px;padding:14px;margin-bottom:8px;animation:in .35s both}#list button:nth-child(2){animation-delay:.05s}#list button:nth-child(3){animation-delay:.1s}#list button:nth-child(n+4){animation-delay:.15s}#list b{display:block;font-size:26px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<header><h1>NOVA</h1><div class="seg" id="theme" style="--n:2;--s:0"><i></i><button>Carbon</button><button>Mint</button></div></header>
+<div class="seg" id="tabs" style="--n:3;--s:0"><i></i><button>Calculator</button><button>Currency</button><button>History</button></div>
+<section class="on">
+<div id="screen"><div id="prev"></div><div id="expr"></div><div class="num" id="res"></div></div>
+<div class="seg" id="mode" style="--n:2;--s:0"><i></i><button>Standard</button><button>Scientific</button></div>
+<div id="sci"></div><div id="keys"><div id="rail"></div></div>
+</section>
+<section>
+<label>Amount<input id="amt" inputmode="decimal" value="1"></label>
+<label>From<input id="from" value="USD" maxlength="3"></label>
+<label>To<input id="to" value="BDT" maxlength="3"></label>
+<label>Rate (enter today’s rate)<input id="rate" inputmode="decimal"></label>
+<label>Converted amount</label><div class="num" id="conv">…</div>
+</section>
+<section><div id="list">No calculations yet. Press = and they appear here.</div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),fns=["sin","cos","tan","ln","log"];
+let ex="",done=false,hist=[];
+function calc(s){let i=0,pc=false;
+const eat=c=>s[i]===c&&++i>0;
+function sum(){let v=term()[0];for(;;){const g=eat("+")?1:eat("−")||eat("-")?-1:0;if(!g)return v;const[t,p]=term();v+=g*(p?v*t:t)}}
+function term(){pc=false;let v=un(),only=pc;for(;;){if(eat("×"))v*=un();else if(eat("÷"))v/=un();else if(i<s.length&&/[(πe√0-9a-z]/.test(s[i]))v*=un();else return[v,only];only=false}}
+function un(){return eat("-")||eat("−")?-un():pow()}
+function pow(){let v=prim();for(;;){if(eat("!")){if(v<0||v>170||v%1)throw 0;let f=1;for(let k=2;k<=v;k++)f*=k;v=f}else if(eat("%")){v/=100;pc=true}else break}return eat("^")?v**un():v}
+function prim(){if(eat("(")){const v=sum();eat(")");pc=false;return v}if(eat("π"))return Math.PI;if(eat("e"))return Math.E;if(eat("√"))return Math.sqrt(prim());
+for(const n of fns)if(s.startsWith(n,i)){i+=n.length;const x=prim(),r=x*Math.PI/180;if(n==="tan"&&Math.abs(Math.cos(r))<1e-12)throw 0;const o=n==="ln"?Math.log(x):n==="log"?Math.log10(x):Math[n](r);return Math.abs(o)<1e-12?0:o}
+const m=/^(\d+\.?\d*|\.\d+)(E[+-]?\d+)?/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return +m[0]}
+try{const v=sum();return i>=s.length&&isFinite(v)?fmt(v):null}catch(e){return null}}
+const fmt=v=>String(+v.toPrecision(12)).replace("e","E");
+function roll(el,t){const old=el.dataset.t||"";el.dataset.t=t;el.style.fontSize=Math.min(66,(Math.min(innerWidth,430)-60)/(Math.max(1,t.length)*.64))+"px";el.replaceChildren(...[...t].map((c,i)=>{const s=document.createElement("span");s.textContent=c;if(old[old.length-(t.length-i)]!==c)s.className="r";return s}))}
+function show(){$("expr").textContent=ex.slice(-22);roll($("res"),ex?calc(ex)??"…":"0")}
+function key(k){const last=ex.slice(-1);
+if(k==="AC"){ex="";$("prev").textContent=""}
+else if(k==="⌫")ex=ex.slice(0,-(ex.match(/(sin|cos|tan|ln|log)\($/)?.[0].length||1));
+else if(k==="="){if(!ex)return;const r=calc(ex);if(r===null){$("prev").textContent="Can’t calculate. Check the expression.";return}
+$("prev").textContent=ex+" =";hist.unshift([ex,r]);ex=r;done=true;const sc=$("screen");sc.classList.remove("sweep");void sc.offsetWidth;sc.classList.add("sweep");draw();show();return}
+else if(k==="( )"){if(done)ex="";const open=ex.split("(").length>ex.split(")").length;ex+=open&&ex.slice(-1)!=="("?")":"("}
+else if(k==="."){if(done)ex="";const n=ex.match(/[\d.]*$/)[0];if(!n.includes("."))ex+=n?".":"0."}
+else if("+−×÷".includes(k)){if(ex&&"+−×÷".includes(last))ex=ex.slice(0,-1);if(ex||k==="−")ex+=k}
+else if("^%!".includes(k)){if(ex){if(k==="^"&&done&&ex[0]==="-")ex="("+ex+")";ex+=k}}
+else{if(done)ex="";ex+=fns.includes(k)?k+"(":k}
+done=false;show()}
+function build(el,rows){for(const line of rows){const r=el.appendChild(document.createElement("div"));r.className="row";for(const k of line.replace("( )","()").split(" ")){const b=r.appendChild(document.createElement("button")),n=k==="()"?"( )":k;b.textContent=n;b.className="k "+(n==="="?"E":"÷×−+".includes(n)?"O":["AC","⌫","%","( )"].includes(n)?"U":/^[\d.]$/.test(n)?"D":"S");b.onclick=()=>key(n)}}}
+build($("sci"),["sin cos tan ln log","√ ^ π e !"]);const PAD=["AC","( )","%","⌫","7","8","9","÷","4","5","6","×","1","2","3","−","0",".","=","+"];
+const keys=PAD.map((n,i)=>{const b=$("keys").appendChild(document.createElement("button"));b.textContent=n;b.className="k "+(n==="="?"E":i<4?"U":i%4===3?"O":"D");b.onclick=()=>key(n);return b});
+let mint=false;
+function place(){const W=$("keys").clientWidth/4,H=($("keys").clientHeight-12)/5;if(!W)return;const d=Math.min(W,H)-6;
+keys.forEach((b,i)=>{const c=i%4,w=mint?W-8:d,hh=mint?H-6:d;Object.assign(b.style,{width:w+"px",height:hh+"px",left:W*c+(W-w)/2+"px",top:H*(i>>2)+(H-hh)/2+(mint&&c%2?12:0)+"px"})});
+Object.assign($("rail").style,{left:W*3+(W-d)/2+"px",top:H+"px",width:d+"px",height:H*4+"px"})}
+new ResizeObserver(place).observe($("keys"));
+function theme(m){mint=m;document.body.classList.toggle("mint",m);$("theme").style.setProperty("--s",+m);place();try{localStorage.setItem("mint",+m)}catch(e){}}
+[...$("theme").querySelectorAll("button")].forEach((b,i)=>b.onclick=()=>theme(i===1));
+try{if(localStorage.getItem("mint")==="1")theme(true)}catch(e){}
+keys.forEach((b,i)=>b.animate([{opacity:0,transform:"translateY(40px)"},{opacity:1,transform:"none"}],{duration:380,delay:i*18,fill:"backwards"}));
+function tab(n){$("tabs").style.setProperty("--s",n);document.querySelectorAll("section").forEach((s,i)=>s.classList.toggle("on",i===n));if(n===1){const r=calc(ex);if(r&&r!=="0")$("amt").value=r;conv()}}
+[...$("tabs").querySelectorAll("button")].forEach((b,i)=>b.onclick=()=>tab(i));
+[...$("mode").querySelectorAll("button")].forEach((b,i)=>b.onclick=()=>{$("mode").style.setProperty("--s",i);$("sci").classList.toggle("on",i===1)});
+function conv(){const a=parseFloat($("amt").value),r=parseFloat($("rate").value);roll($("conv"),isFinite(a*r)?fmt(a*r):"…")}
+["amt","rate"].forEach(i=>$(i).oninput=conv);
+function draw(){$("list").replaceChildren(...hist.map(([e,r])=>{const b=document.createElement("button"),v=document.createElement("b");v.textContent=r;b.append(e,v);b.onclick=()=>{ex=r;done=true;$("prev").textContent="";show();tab(0)};return b}))}
+show();
+</script><script>
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const glide=(el,y)=>el.animate([{opacity:0,transform:"translateY("+y+"px)",filter:"blur(6px)"},{opacity:1,transform:"none",filter:"none"}],{duration:420,easing:"cubic-bezier(.2,.8,.2,1)"});
+addEventListener("pointerdown",e=>{const b=e.target.closest(".k");if(!b)return;navigator.vibrate?.(8);if(still)return;
+const r=b.getBoundingClientRect(),u=b.appendChild(document.createElement("u"));u.style.left=e.clientX-r.x+"px";u.style.top=e.clientY-r.y+"px";
+u.animate([{transform:"scale(.4)",opacity:1},{transform:"scale(6)",opacity:0}],{duration:480,easing:"ease-out"}).onfinish=()=>u.remove()});
+addEventListener("click",e=>{const n=e.target.closest(".k")?.firstChild.textContent;if(still||!n)return;
+if(n==="="&&$("prev").textContent.endsWith(" =")){glide($("res"),28);glide($("prev"),30)}else if(n==="AC")glide($("res"),-18)});
+</script></body></html>
